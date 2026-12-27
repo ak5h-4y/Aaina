@@ -1,0 +1,16 @@
+{
+  "name": "Class 12 Boards + Workout Tracker",
+  "short_name": "Boards Tracker",
+  "description": "Multi-subject daily study checklist, chapter tracker, and 5-6 PM workout log for Class 12 Boards.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3176/3176366.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
