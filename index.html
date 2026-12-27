@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Class 12 Boards + Workout Tracker (Dec 28 – Feb 16)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background-color: #0f172a; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
+    .tab-active { background-color: #3b82f6; color: #ffffff; }
+    .tab-inactive { background-color: #1e293b; color: #cbd5e1; }
+    .card { background-color: #1e293b; border: 1px solid #334155; }
+    input[type="checkbox"] { accent-color: #3b82f6; width: 1.15rem; height: 1.15rem; cursor: pointer; }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+  <!-- Header -->
+  <header class="bg-slate-900 border-b border-slate-700 sticky top-0 z-20 px-4 py-3">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-lg font-bold text-white">Class 12 Boards + Workout Tracker</h1>
+        <p class="text-xs text-slate-400">Dec 28, 2026 – Feb 16, 2027 • Multi-Subject Daily Plan</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="countdownBadge" class="text-xs font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/40 px-2.5 py-1 rounded-full"></span>
+        <button onclick="exportData()" class="text-xs bg-slate-700 hover:bg-slate-600 text-white px-2.5 py-1 rounded">Export JSON</button>
+        <button onclick="openResetModal()" class="text-xs bg-red-600/20 hover:bg-red-600/40 text-red-300 border border-red-500/40 px-2.5 py-1 rounded">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 mt-5 space-y-5">
+    <!-- Stats Summary -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="card rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wide">Overall Progress</div>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="overallPct" class="text-2xl font-bold text-blue-400">0%</span>
+          <span id="overallCount" class="text-xs text-slate-400">0 / 0 tasks</span>
+        </div>
+        <div class="w-full bg-slate-700 h-2 rounded-full mt-2 overflow-hidden">
+          <div id="overallBar" class="bg-blue-500 h-2 rounded-full transition-all" style="width: 0%"></div>
+        </div>
+      </div>
+      <div class="card rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wide">Workout Streak (5–6 PM)</div>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="workoutStreak" class="text-2xl font-bold text-emerald-400">0 days</span>
+          <span id="workoutTotal" class="text-xs text-slate-400">0 / 51 done</span>
+        </div>
+        <div class="w-full bg-slate-700 h-2 rounded-full mt-2 overflow-hidden">
+          <div id="workoutBar" class="bg-emerald-500 h-2 rounded-full transition-all" style="width: 0%"></div>
+        </div>
+      </div>
+      <div class="card rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wide">Chapters Completed</div>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="chaptersDone" class="text-2xl font-bold text-amber-400">0 / 47</span>
+          <span class="text-xs text-slate-400">Phy • Chem • Bio • PE</span>
+        </div>
+        <div class="w-full bg-slate-700 h-2 rounded-full mt-2 overflow-hidden">
+          <div id="chaptersBar" class="bg-amber-500 h-2 rounded-full transition-all" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex gap-2 overflow-x-auto pb-1">
+      <button id="tab-daily" onclick="switchTab('daily')" class="tab-active px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap">Daily Checklist (51 Days)</button>
+      <button id="tab-chapters" onclick="switchTab('chapters')" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap">Chapter-Wise Tracker</button>
+      <button id="tab-workout" onclick="switchTab('workout')" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap">Workout Plan (5–6 PM)</button>
+    </nav>
+
+    <!-- TAB 1: DAILY CHECKLIST -->
+    <section id="view-daily" class="space-y-4">
+      <div class="flex flex-wrap gap-2 items-center justify-between">
+        <div class="flex flex-wrap gap-1.5" id="phaseFilters">
+          <button onclick="setPhase('All')" class="phase-btn bg-blue-600 text-white text-xs px-3 py-1.5 rounded-full">All</button>
+          <button onclick="setPhase('1A')" class="phase-btn bg-slate-700 text-slate-200 text-xs px-3 py-1.5 rounded-full">Phase 1A</button>
+          <button onclick="setPhase('1B')" class="phase-btn bg-slate-700 text-slate-200 text-xs px-3 py-1.5 rounded-full">Phase 1B</button>
+          <button onclick="setPhase('1C')" class="phase-btn bg-slate-700 text-slate-200 text-xs px-3 py-1.5 rounded-full">Phase 1C</button>
+          <button onclick="setPhase('2')" class="phase-btn bg-slate-700 text-slate-200 text-xs px-3 py-1.5 rounded-full">Phase 2 (Mocks)</button>
+        </div>
+        <input id="daySearch" oninput="renderDaily()" type="text" placeholder="Search date or chapter..." class="bg-slate-800 border border-slate-600 text-xs text-white rounded-lg px-3 py-1.5 w-full sm:w-52 focus:outline-none focus:border-blue-500" />
+      </div>
+      <div id="dailyList" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 2: CHAPTER-WISE TRACKER -->
+    <section id="view-chapters" class="hidden space-y-4">
+      <div id="chaptersContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- TAB 3: WORKOUT PLAN -->
+    <section id="view-workout" class="hidden space-y-4">
+      <div class="card rounded-xl p-4">
+        <h2 class="text-base font-bold text-white mb-2">Weekly 1-Hour Split (5:00 PM – 6:00 PM)</h2>
+        <p class="text-xs text-slate-400 mb-3">Placed right after your 2–5 PM Biology block to clear brain fog before evening study.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+          <div class="bg-slate-800 p-3 rounded-lg border border-slate-700"><span class="text-emerald-400 font-semibold">Mon:</span> Upper Body (Push-ups, Pull/Rows, Shoulders)</div>
+          <div class="bg-slate-800 p-3 rounded-lg border border-slate-700"><span class="text-emerald-400 font-semibold">Tue:</span> Lower Body + Core (Squats, Lunges, Planks)</div>
+          <div class="bg-slate-800 p-3 rounded-lg border border-slate-700"><span class="text-emerald-400 font-semibold">Wed:</span> Cardio / Running / Skipping (30–40 min + stretch)</div>
+          <div class="bg-slate-800 p-3 rounded-lg border border-slate-700"><span class="text-emerald-400 font-semibold">Thu:</span> Full Body Strength + Mobility</div>
+          <div class="bg-slate-800 p-3 rounded-lg border border-slate-700"><span class="text-emerald-400 font-semibold">Fri:</span> Upper Body + Abs Circuit</div>
+          <div class="bg-slate-800 p-3 rounded-lg border border-slate-700"><span class="text-emerald-400 font-semibold">Sat:</span> Sports / Brisk Walk / Active Recovery</div>
+          <div class="bg-slate-800 p-3 rounded-lg border border-slate-700 sm:col-span-2"><span class="text-emerald-400 font-semibold">Sun:</span> Stretching, Yoga & Light Recovery (20–40 min)</div>
+        </div>
+      </div>
+
+      <div class="card rounded-xl p-4">
+        <h2 class="text-base font-bold text-white mb-1">51-Day Workout Consistency Grid</h2>
+        <p class="text-xs text-slate-400 mb-3">Synced automatically with the 5–6 PM Workout checkbox in each day card.</p>
+        <div id="workoutGrid" class="grid grid-cols-6 sm:grid-cols-10 gap-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50 px-4">
+    <div class="card rounded-xl p-5 max-w-sm w-full space-y-4">
+      <h3 class="text-base font-bold text-white">Reset All Progress?</h3>
+      <p class="text-xs text-slate-300">This will clear all checked daily tasks, chapters, and workout streaks stored in this browser.</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeResetModal()" class="text-xs bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded">Cancel</button>
+        <button onclick="confirmReset()" class="text-xs bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 rounded">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'boards_workout_tracker_v1';
+
+    const dailyData = [
+      { id: 'd28', date: 'Dec 28', phase: '1A', m: 'Phy: Electrostatics', a: 'Bio: Flowering Plants', e: 'Chem: Solutions basics', n: 'Electrostatics formula recall' },
+      { id: 'd29', date: 'Dec 29', phase: '1A', m: 'Chem: Solutions', a: 'Bio: Human Reproduction', e: 'Phy: Gauss Law PYQs', n: 'PE Unit 1 (Sporting Events)' },
+      { id: 'd30', date: 'Dec 30', phase: '1A', m: 'Phy: Current Electricity', a: 'Bio: Reproductive Health', e: 'Chem: Colligative PYQs', n: 'Current Elec circuit drill' },
+      { id: 'd31', date: 'Dec 31', phase: '1A', m: 'Chem: Electrochemistry', a: 'Bio: Genetics Pt 1', e: 'Phy: Kirchhoff PYQs', n: 'Active recall (Dec 28–31)' },
+      { id: 'j01', date: 'Jan 1', phase: '1A', m: 'Phy: Ray Optics', a: 'Bio: Genetics Pt 1 rev', e: 'Chem: Nernst PYQs', n: 'PE Unit 2 (Children & Women)' },
+      { id: 'j02', date: 'Jan 2', phase: '1A', m: 'Chem: Chemical Kinetics', a: 'Bio: Genetics Pt 2', e: 'Phy: Lens & Prism drill', n: 'Kinetics graph/formula recall' },
+      { id: 'j03', date: 'Jan 3', phase: '1A', m: 'Phy: Ray Optics PYQs', a: 'Bio: Genetics Pt 2', e: 'Chem: Rate-law recall', n: 'Ray Optics diagram practice' },
+      { id: 'j04', date: 'Jan 4', phase: '1A', m: 'Chem: Electro/Kinetics recap', a: 'Bio: Repro diagrams', e: 'English: Reading & Letter', n: 'PE Unit 3 (Yoga)' },
+      { id: 'j05', date: 'Jan 5', phase: '1A', m: 'Phy: Phase 1A formulas', a: 'Bio: Phase 1A NCERT scan', e: 'Chem: Phase 1A back-ex', n: 'Mistake review & weak areas' },
+      { id: 'j06', date: 'Jan 6', phase: '1B', m: 'Phy: Moving Charges & Magnetism', a: 'Bio: Biotech Pt 1', e: 'Chem: d- & f-Block tables', n: 'Magnetism formula sheet' },
+      { id: 'j07', date: 'Jan 7', phase: '1B', m: 'Chem: Coordination Compounds', a: 'Bio: Biotech Pt 2', e: 'Phy: Ampere/Biot PYQs', n: 'PE Unit 4 (CWSN)' },
+      { id: 'j08', date: 'Jan 8', phase: '1B', m: 'Phy: EMI (Faraday & Lenz)', a: 'Bio: Human Health & Disease', e: 'Chem: Isomerism/CFT drill', n: 'EMI derivation practice' },
+      { id: 'j09', date: 'Jan 9', phase: '1B', m: 'Chem: d- & f-Block recap', a: 'Bio: Human Health & Disease', e: 'Phy: AC phasors & resonance', n: 'AC LCR numericals recall' },
+      { id: 'j10', date: 'Jan 10', phase: '1B', m: 'Phy: Dual Nature of Radiation', a: 'Bio: Biotech diagrams', e: 'Chem: Coord Compounds PYQs', n: 'PE Unit 5 (Sports & Nutrition)' },
+      { id: 'j11', date: 'Jan 11', phase: '1B', m: 'Chem: Coord / d-f PYQs', a: 'Bio: Health NCERT lines', e: 'Phy: Atoms & Nuclei', n: 'Bohr model & binding energy' },
+      { id: 'j12', date: 'Jan 12', phase: '1B', m: 'Phy: Semiconductors', a: 'Bio: Phase 1B recall', e: 'English: Notice & Article', n: 'Diode & p-n junction diagrams' },
+      { id: 'j13', date: 'Jan 13', phase: '1B', m: 'Phy: Modern Physics PYQs', a: 'Bio: Microbes in Welfare', e: 'Chem: Haloalkanes intro', n: 'PE Unit 6 (Test & Measurement)' },
+      { id: 'j14', date: 'Jan 14', phase: '1B', m: 'Chem: Haloalkanes & Haloarenes', a: 'Bio: Organisms & Populations', e: 'Phy: Logic gates PYQs', n: 'SN1/SN2 mechanism comparison' },
+      { id: 'j15', date: 'Jan 15', phase: '1B', m: 'Phy: Phase 1A–1B sheet', a: 'Bio: Phase 1A–1B + Evolution', e: 'Chem: Phase 1A–1B formulas', n: 'Light rest & catch-up' },
+      { id: 'j16', date: 'Jan 16', phase: '1C', m: 'Chem: Alcohols & Phenols', a: 'Bio: Organisms & Populations rev', e: 'Phy: Magnetism & EM Waves', n: 'PE Unit 7 (Physiology/Injuries)' },
+      { id: 'j17', date: 'Jan 17', phase: '1C', m: 'Phy: Wave Optics', a: 'Bio: Ecosystem', e: 'Chem: Ethers & SN1/SN2', n: 'Huygens principle recall' },
+      { id: 'j18', date: 'Jan 18', phase: '1C', m: 'Chem: Aldehydes & Ketones', a: 'Bio: Biodiversity', e: 'Phy: YDSE & diffraction PYQs', n: 'Named reactions (Aldol, etc.)' },
+      { id: 'j19', date: 'Jan 19', phase: '1C', m: 'Phy: Wave Optics PYQs', a: 'Bio: Ecology NCERT scan', e: 'Chem: Carboxylic Acids', n: 'PE Unit 8 (Biomechanics)' },
+      { id: 'j20', date: 'Jan 20', phase: '1C', m: 'Chem: Amines', a: 'Bio: Diagrams Pass 1', e: 'Phy: EM Waves/Matter PYQs', n: 'Gabriel/Hoffmann reactions' },
+      { id: 'j21', date: 'Jan 21', phase: '1C', m: 'Chem: Biomolecules', a: 'Bio: Diagrams Pass 2', e: 'English: 2 Chapters + Summary', n: 'Vitamins & DNA/RNA bases' },
+      { id: 'j22', date: 'Jan 22', phase: '1C', m: 'Chem: Named Reactions sheet', a: 'Bio: Repro & Genetics rev', e: 'Phy: Derivations sprint', n: 'PE Unit 9 (Psychology)' },
+      { id: 'j23', date: 'Jan 23', phase: '1C', m: 'Chem: Distinction Tests', a: 'Bio: Biotech & Health rev', e: 'Phy: Numericals sprint', n: 'Tollens/Fehling/Iodoform' },
+      { id: 'j24', date: 'Jan 24', phase: '1C', m: 'Chem: Organic PYQs', a: 'Bio: Ecology rev', e: 'English: Report & Invite', n: 'PE Unit 10 (Training)' },
+      { id: 'j25', date: 'Jan 25', phase: '1C', m: 'Chem: Full NCERT scan', a: 'Bio: Full NCERT scan', e: 'Phy: Full formula sheet', n: 'Sleep early for Phase 2' },
+      { id: 'j26', date: 'Jan 26', phase: '2', m: 'Phy PYQs (Ch 1–3)', a: 'Bio PYQs (Repro)', e: 'Chem PYQs (Solutions)', n: 'Formula sheet check' },
+      { id: 'j27', date: 'Jan 27', phase: '2', m: 'Phy PYQs (Ch 4–7)', a: 'Bio PYQs (Genetics)', e: 'Chem PYQs (Electro/Kinetics)', n: 'Electrostatics/Current errors' },
+      { id: 'j28', date: 'Jan 28', phase: '2', m: 'Phy PYQs (Ch 8–10)', a: 'Bio PYQs (Biotech)', e: 'Chem PYQs (d-f/Coord)', n: 'PE Units 1–5 PYQs' },
+      { id: 'j29', date: 'Jan 29', phase: '2', m: 'Phy PYQs (Ch 11–14)', a: 'Bio PYQs (Health/Microbes)', e: 'Chem PYQs (Halo/Alcohol)', n: 'Modern Physics recall' },
+      { id: 'j30', date: 'Jan 30', phase: '2', m: 'Chem PYQs (Aldehyde/Acid)', a: 'Bio PYQs (Ecology)', e: 'English: Sample paper', n: 'Weak organic reactions' },
+      { id: 'j31', date: 'Jan 31', phase: '2', m: 'Chem PYQs (Amines/Bio)', a: 'Bio: Assertion-Reason', e: 'Phy: Weak-topic drill', n: 'PE Units 6–10 PYQs' },
+      { id: 'f01', date: 'Feb 1', phase: '2', m: 'Phy Mock 1 (3 hrs)', a: 'Bio Mock 1 review', e: 'Chem: Named-rxn rewrite', n: 'Phy Mock 1 mistake log' },
+      { id: 'f02', date: 'Feb 2', phase: '2', m: 'Chem Mock 1 (3 hrs)', a: 'Bio: Diagrams drill', e: 'Phy: Mistake log', n: 'Chem Mock 1 mistake log' },
+      { id: 'f03', date: 'Feb 3', phase: '2', m: 'Bio Mock 1 (3 hrs)', a: 'English: Writing drill', e: 'Chem: Mistake log', n: 'Bio Mock 1 mistake log' },
+      { id: 'f04', date: 'Feb 4', phase: '2', m: 'Phy Mock 2 (3 hrs)', a: 'Bio: NCERT line check', e: 'English: Comprehension', n: 'Phy Mock 2 mistake log' },
+      { id: 'f05', date: 'Feb 5', phase: '2', m: 'Chem Mock 2 (3 hrs)', a: 'Bio: PYQ recap', e: 'Phy: Derivations write', n: 'Chem Mock 2 mistake log' },
+      { id: 'f06', date: 'Feb 6', phase: '2', m: 'Bio Mock 2 (3 hrs)', a: 'Chem: NCERT tables', e: 'Phy: Graphs & SI units', n: 'Bio Mock 2 mistake log' },
+      { id: 'f07', date: 'Feb 7', phase: '2', m: 'Phy Mock 3 (3 hrs)', a: 'Bio: Weak unit', e: 'English: Sample paper', n: 'Phy Mock 3 mistake log' },
+      { id: 'f08', date: 'Feb 8', phase: '2', m: 'Chem Mock 3 (3 hrs)', a: 'Bio Mock 3 (3 hrs)', e: 'PE: Full Sample Paper', n: 'Rest & light review' },
+      { id: 'f09', date: 'Feb 9', phase: '2', m: 'Phy: Sample Paper', a: 'Bio: Error notebook', e: 'Chem: Reaction sheet', n: 'Derivations check' },
+      { id: 'f10', date: 'Feb 10', phase: '2', m: 'Phy: 5-yr numericals', a: 'Bio: Quick scan', e: 'English: Poetry/Prose notes', n: 'Ray & Wave optics formulas' },
+      { id: 'f11', date: 'Feb 11', phase: '2', m: 'Phy: Derivations pass', a: 'Chem: Formulas pass', e: 'Bio: Case-study drill', n: 'PE: Fixtures & Yoga recall' },
+      { id: 'f12', date: 'Feb 12', phase: '2', m: 'Phy: Sample Paper 2', a: 'Bio: Diagram recall', e: 'Chem: Back-ex scan', n: 'Magnetism/EMI recap' },
+      { id: 'f13', date: 'Feb 13', phase: '2', m: 'Phy: Error log + Optics', a: 'Chem: Organic flash', e: 'Bio: Last-mile recall', n: 'Electrostatics/Current recap' },
+      { id: 'f14', date: 'Feb 14', phase: '2', m: 'Phy: Full revision', a: 'Admit card & exam kit', e: 'Light Phy formulas', n: 'Rest & hydrate' },
+      { id: 'f15', date: 'Feb 15', phase: '2', m: 'Phy: Calm recap', a: 'Rest (No new topics)', e: 'Pack stationery & bag', n: 'Early sleep (9:30 PM)' },
+      { id: 'f16', date: 'Feb 16', phase: '2', m: 'Physics Board Exam', a: 'Rest & lunch', e: 'Debrief & relax', n: 'Start Chemistry gap prep' }
+    ];
+
+    const chaptersData = {
+      'Physics (14)': ['Electric Charges & Fields', 'Electrostatic Potential & Capacitance', 'Current Electricity', 'Moving Charges & Magnetism', 'Magnetism & Matter', 'Electromagnetic Induction', 'Alternating Current', 'Electromagnetic Waves', 'Ray Optics & Optical Instruments', 'Wave Optics', 'Dual Nature of Radiation & Matter', 'Atoms', 'Nuclei', 'Semiconductor Electronics'],
+      'Chemistry (10)': ['Solutions', 'Electrochemistry', 'Chemical Kinetics', 'd- and f-Block Elements', 'Coordination Compounds', 'Haloalkanes & Haloarenes', 'Alcohols, Phenols & Ethers', 'Aldehydes, Ketones & Carboxylic Acids', 'Amines', 'Biomolecules'],
+      'Biology (13)': ['Sexual Reproduction in Flowering Plants', 'Human Reproduction', 'Reproductive Health', 'Principles of Inheritance & Variation', 'Molecular Basis of Inheritance', 'Evolution', 'Human Health & Disease', 'Microbes in Human Welfare', 'Biotechnology: Principles & Processes', 'Biotechnology & its Applications', 'Organisms & Populations', 'Ecosystem', 'Biodiversity & Conservation'],
+      'Physical Education (10)': ['Management of Sporting Events', 'Children & Women in Sports', 'Yoga as Preventive Measure', 'PE & Sports for CWSN', 'Sports & Nutrition', 'Test & Measurement in Sports', 'Physiology & Injuries in Sports', 'Biomechanics & Sports', 'Psychology & Sports', 'Training in Sports']
+    };
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    let currentPhase = 'All';
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateStats();
+    }
+
+    function toggle(key) {
+      state[key] = !state[key];
+      saveState();
+      renderWorkoutGrid();
+      updateChapterBars();
+    }
+
+    function updateStats() {
+      const totalDaily = dailyData.length * 5;
+      let doneDaily = 0;
+      let doneWorkouts = 0;
+      let streak = 0;
+      let currentStreak = 0;
+
+      dailyData.forEach(d => {
+        ['m', 'a', 'w', 'e', 'n'].forEach(slot => {
+          if (state[`${d.id}_${slot}`]) doneDaily++;
+        });
+        if (state[`${d.id}_w`]) {
+          doneWorkouts++;
+          currentStreak++;
+          if (currentStreak > streak) streak = currentStreak;
+        } else {
+          currentStreak = 0;
+        }
+      });
+
+      const pct = totalDaily ? Math.round((doneDaily / totalDaily) * 100) : 0;
+      document.getElementById('overallPct').textContent = pct + '%';
+      document.getElementById('overallCount').textContent = `${doneDaily} / ${totalDaily} tasks`;
+      document.getElementById('overallBar').style.width = pct + '%';
+
+      document.getElementById('workoutStreak').textContent = `${streak} days`;
+      document.getElementById('workoutTotal').textContent = `${doneWorkouts} / ${dailyData.length} done`;
+      document.getElementById('workoutBar').style.width = Math.round((doneWorkouts / dailyData.length) * 100) + '%';
+
+      let totalCh = 0, doneCh = 0;
+      Object.entries(chaptersData).forEach(([subj, list]) => {
+        list.forEach((ch, idx) => {
+          totalCh++;
+          if (state[`ch_${subj}_${idx}`]) doneCh++;
+        });
+      });
+      document.getElementById('chaptersDone').textContent = `${doneCh} / ${totalCh}`;
+      document.getElementById('chaptersBar').style.width = Math.round((doneCh / totalCh) * 100) + '%';
+    }
+
+    function setPhase(phase) {
+      currentPhase = phase;
+      document.querySelectorAll('.phase-btn').forEach(btn => {
+        const isMatch = btn.textContent.includes(phase) || (phase === 'All' && btn.textContent === 'All');
+        btn.className = isMatch
+          ? 'phase-btn bg-blue-600 text-white text-xs px-3 py-1.5 rounded-full'
+          : 'phase-btn bg-slate-700 text-slate-200 text-xs px-3 py-1.5 rounded-full';
+      });
+      renderDaily();
+    }
+
+    function renderDaily() {
+      const q = document.getElementById('daySearch').value.toLowerCase();
+      const container = document.getElementById('dailyList');
+      container.innerHTML = '';
+
+      dailyData.forEach(d => {
+        if (currentPhase !== 'All' && d.phase !== currentPhase) return;
+        const textBlob = `${d.date} ${d.m} ${d.a} ${d.e} ${d.n}`.toLowerCase();
+        if (q && !textBlob.includes(q)) return;
+
+        const slots = [
+          { k: 'm', time: '8:30 AM – 12:30 PM', label: d.m, badge: 'bg-blue-500/20 text-blue-300' },
+          { k: 'a', time: '2:00 PM – 5:00 PM', label: d.a, badge: 'bg-purple-500/20 text-purple-300' },
+          { k: 'w', time: '5:00 PM – 6:00 PM', label: '1-Hour Workout', badge: 'bg-emerald-500/20 text-emerald-300' },
+          { k: 'e', time: '6:30 PM – 8:00 PM', label: d.e, badge: 'bg-amber-500/20 text-amber-300' },
+          { k: 'n', time: '8:45 PM – 10:30 PM', label: d.n, badge: 'bg-slate-600/40 text-slate-300' }
+        ];
+
+        const doneCount = slots.filter(s => state[`${d.id}_${s.k}`]).length;
+        const card = document.createElement('div');
+        card.className = 'card rounded-xl p-4';
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-white">${d.date}</span>
+              <span class="text-[11px] bg-slate-700 text-slate-300 px-2 py-0.5 rounded">Phase ${d.phase}</span>
+            </div>
+            <span class="text-xs font-medium ${doneCount === 5 ? 'text-emerald-400' : 'text-slate-400'}">${doneCount}/5 done</span>
+          </div>
+          <div class="space-y-2">
+            ${slots.map(s => {
+              const checked = !!state[`${d.id}_${s.k}`];
+              return `
+                <label class="flex items-center gap-3 p-2 rounded-lg bg-slate-800/70 hover:bg-slate-800 cursor-pointer">
+                  <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggle('${d.id}_${s.k}')" />
+                  <span class="text-[11px] font-medium px-2 py-0.5 rounded ${s.badge} whitespace-nowrap">${s.time}</span>
+                  <span class="text-sm ${checked ? 'line-through text-slate-500' : 'text-slate-200'}">${s.label}</span>
+                </label>
+              `;
+            }).join('')}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderChapters() {
+      const container = document.getElementById('chaptersContainer');
+      container.innerHTML = '';
+      Object.entries(chaptersData).forEach(([subj, list]) => {
+        const card = document.createElement('div');
+        card.className = 'card rounded-xl p-4 space-y-3';
+        const safeId = subj.replace(/[^a-zA-Z0-9]/g, '');
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-white text-sm">${subj}</h3>
+            <span id="barText_${safeId}" class="text-xs text-slate-400">0/${list.length}</span>
+          </div>
+          <div class="w-full bg-slate-700 h-1.5 rounded-full overflow-hidden">
+            <div id="bar_${safeId}" class="bg-blue-500 h-1.5 rounded-full transition-all" style="width:0%"></div>
+          </div>
+          <div class="space-y-1.5">
+            ${list.map((ch, idx) => {
+              const k = `ch_${subj}_${idx}`;
+              const checked = !!state[k];
+              return `
+                <label class="flex items-center gap-2.5 text-sm p-1.5 rounded hover:bg-slate-800 cursor-pointer">
+                  <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggle('${k}')" />
+                  <span class="${checked ? 'line-through text-slate-500' : 'text-slate-200'}">${ch}</span>
+                </label>
+              `;
+            }).join('')}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+      updateChapterBars();
+    }
+
+    function updateChapterBars() {
+      Object.entries(chaptersData).forEach(([subj, list]) => {
+        const safeId = subj.replace(/[^a-zA-Z0-9]/g, '');
+        const done = list.filter((_, idx) => state[`ch_${subj}_${idx}`]).length;
+        const pct = Math.round((done / list.length) * 100);
+        const textEl = document.getElementById(`barText_${safeId}`);
+        const barEl = document.getElementById(`bar_${safeId}`);
+        if (textEl) textEl.textContent = `${done}/${list.length} (${pct}%)`;
+        if (barEl) barEl.style.width = `${pct}%`;
+      });
+    }
+
+    function renderWorkoutGrid() {
+      const grid = document.getElementById('workoutGrid');
+      grid.innerHTML = dailyData.map(d => {
+        const done = !!state[`${d.id}_w`];
+        return `
+          <button onclick="toggle('${d.id}_w')" class="p-2 rounded-lg text-[11px] font-medium border transition-colors ${
+            done
+              ? 'bg-emerald-600/30 border-emerald-500 text-emerald-300'
+              : 'bg-slate-800 border-slate-700 text-slate-400 hover:border-slate-500'
+          }">${d.date}</button>
+        `;
+      }).join('');
+    }
+
+    function switchTab(tab) {
+      ['daily', 'chapters', 'workout'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`tab-${t}`).className = t === tab
+          ? 'tab-active px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap'
+          : 'tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap';
+      });
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'boards_workout_progress.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function openResetModal() { document.getElementById('resetModal').classList.remove('hidden'); }
+    function closeResetModal() { document.getElementById('resetModal').classList.add('hidden'); }
+    function confirmReset() {
+      state = {};
+      saveState();
+      renderDaily();
+      renderChapters();
+      renderWorkoutGrid();
+      closeResetModal();
+    }
+
+    // Live countdown to Feb 16, 2027
+    const examDate = new Date('2027-02-16T10:30:00+05:30');
+    const diffDays = Math.max(0, Math.ceil((examDate - new Date()) / (1000 * 60 * 60 * 24)));
+    document.getElementById('countdownBadge').textContent = `${diffDays} days to Physics Board`;
+
+    renderDaily();
+    renderChapters();
+    renderWorkoutGrid();
+    updateStats();
+  </script>
+</body>
+</html>
